@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "betenoire",
+  "version": "${version}",
+  "name": "Bete Noire: Glitchtale",
+  "description": "Become Bete Noire. Soul-stealing fear abilities, Akumu, and the Negative Dome.",
+  "authors": ["You"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/betenoire/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.betenoire.BeteNoireMod"],
+    "client": ["com.betenoire.client.BeteNoireClient"]
+  },
+  "mixins": [
+    {
+      "config": "betenoire.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

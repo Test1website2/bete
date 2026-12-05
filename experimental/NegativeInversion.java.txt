@@ -1,0 +1,52 @@
+// ============================================================================================
+// OPTIONAL and UNTESTED: true colour inversion for everyone standing inside a Negative Dome.
+//
+// This is the one part of the mod I could not check against the 1.21.11 sources: the exact import
+// paths for BlendFunction / SourceFactor / DestFactor and the GuiGraphics.fill(pipeline, ...) overload.
+// That is why it ships outside src/ - if a name is wrong it cannot break the main build.
+//
+// To try it:
+//   1. Copy this file to  src/client/java/com/betenoire/client/NegativeInversion.java
+//   2. Add   NegativeInversion.register();   to BeteNoireClient.onInitializeClient()
+//   3. If it does not compile, fix the import (look for BlendFunction in your IDE) or just delete the file.
+//      Without it the mod uses DomeOverlay's washed-out negative look.
+//
+// How it works: a white quad drawn with blend factors (ONE_MINUS_DST_COLOR, ZERO) outputs 1 - destination,
+// i.e. the photographic negative of everything already on screen. It runs only while the camera is inside a dome.
+// ============================================================================================
+package com.betenoire.client;
+
+import com.betenoire.BeteNoireMod;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DestFactor;
+import com.mojang.blaze3d.platform.SourceFactor;
+
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+
+public final class NegativeInversion {
+	private NegativeInversion() {}
+
+	private static final RenderPipeline INVERT = RenderPipeline.builder(RenderPipelines.GUI_SNIPPET)
+			.withLocation(BeteNoireMod.id("pipeline/negative_invert"))
+			.withBlend(new BlendFunction(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ZERO))
+			.build();
+
+	public static void register() {
+		ClientDomes.realInversion = true; // DomeOverlay then skips its white wash
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, BeteNoireMod.id("negative_invert"), NegativeInversion::render);
+	}
+
+	private static void render(GuiGraphics g, DeltaTracker delta) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || ClientDomes.fade < 0.5f) {
+			return;
+		}
+		g.fill(INVERT, 0, 0, g.guiWidth(), g.guiHeight(), 0xFFFFFFFF);
+	}
+}

@@ -1,0 +1,69 @@
+// ============================================================================================
+// OPTIONAL and UNTESTED: body poses for Bete (hands behind her back, Rhabdophobia lean, Akumu's
+// reaching arm, the duck). The server already sends the poses (PoseS2C -> ClientPoses); this mixin
+// is the only missing piece, and it is the one thing in the project that depends on 1.21.11's
+// player-render internals I could not read, so it ships OUTSIDE src/.
+//
+// To try it:
+//   1. Copy this file to  src/client/java/com/betenoire/mixin/PlayerModelPoseMixin.java
+//   2. Add  "PlayerModelPoseMixin"  to the "client" list in src/client/resources/betenoire.client.mixins.json
+//   3. Run the game. If it does not compile or the log says the injection failed, check two things:
+//        - the target descriptor below: PlayerModel.setupAnim takes the avatar render state
+//          (the class may live in a different package than the one imported here),
+//        - state.id: the render state must carry the entity id. If your version has no such field, add a
+//          second mixin that copies the entity id into a @Unique field of the render state when it is extracted.
+//   4. Poses are tuned by eye. Positive xRot swings a limb backwards, negative forwards; tweak the numbers.
+// If it will not cooperate just delete the file - everything else works without it.
+// ============================================================================================
+package com.betenoire.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.betenoire.BetePose;
+import com.betenoire.client.ClientPoses;
+
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+
+@Mixin(PlayerModel.class)
+public abstract class PlayerModelPoseMixin {
+	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("RETURN"))
+	private void betenoire$applyPose(AvatarRenderState state, CallbackInfo ci) {
+		BetePose pose = ClientPoses.get(state.id);
+		if (pose == BetePose.NONE) {
+			return;
+		}
+		PlayerModel m = (PlayerModel) (Object) this;
+		switch (pose) {
+			case HANDS_BEHIND_BACK -> {
+				m.rightArm.xRot = 0.6f;
+				m.rightArm.zRot = 0.2f;
+				m.leftArm.xRot = 0.6f;
+				m.leftArm.zRot = -0.2f;
+				m.head.xRot -= 0.08f;
+			}
+			case LEAN_ARMS_BACK -> {
+				m.body.xRot = 0.55f;
+				m.head.xRot = -0.45f;
+				m.rightArm.xRot = 1.25f;
+				m.rightArm.zRot = 0.3f;
+				m.leftArm.xRot = 1.25f;
+				m.leftArm.zRot = -0.3f;
+			}
+			case LEFT_ARM_FORWARD -> {
+				m.leftArm.xRot = -1.5f;
+				m.leftArm.yRot = -0.1f;
+			}
+			case DUCK -> {
+				m.body.xRot = 0.5f;
+				m.head.xRot -= 0.45f;
+				m.rightArm.xRot += 0.4f;
+				m.leftArm.xRot += 0.4f;
+			}
+			default -> { }
+		}
+	}
+}
