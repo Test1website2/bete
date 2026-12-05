@@ -1,0 +1,60 @@
+name: Build mod jar
+
+# Runs by itself every time you upload / change files, and you can also start it by hand
+# (Actions tab -> "Build mod jar" -> "Run workflow").
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # lets the last step attach the jar to a GitHub Release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Installs Gradle itself, so the project does not need gradlew / gradle-wrapper.jar
+      - name: Install Gradle 9.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.1
+
+      - name: Build the mod
+        run: gradle build --stacktrace
+
+      - name: Collect the finished jar (not the -sources one)
+        run: |
+          mkdir dist
+          for f in build/libs/*.jar; do
+            case "$f" in
+              *-sources.jar) ;;
+              *) cp "$f" dist/ ;;
+            esac
+          done
+          ls -l dist
+
+      - name: Upload the jar (Actions run page -> Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: betenoire-mod-jar
+          path: dist/*.jar
+          if-no-files-found: error
+
+      # Only when you push a tag such as v0.1.0 - gives a normal public download under "Releases"
+      - name: Attach the jar to a Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.jar
